@@ -8,11 +8,11 @@ Bench tests by Minjae, 12–13 Nov 2026 (NZDT). The firmware is in
 | Function | Result | Evidence |
 | --- | --- | --- |
 | ESP32-C3 ↔ rbAmp I2C link | ✅ Working after a wiring fix on 13 Nov | 101/101 pull-up and ACK samples; module info read back |
-| Current (clamp) | ✅ Reading, ⚠️ scale not verified | 0.44–0.50 A steady on a test load |
+| Current (clamp) | ✅ Working, 6× scale error fixed 20 Nov | 0.0706 A on a ≤40 W lamp (reference meter ~0.08 A) |
 | Frequency | ✅ 50 Hz | Correct for NZ mains |
 | Voltage | ❌ Not tested | 0.0 V: the L/N mains terminal was not connected |
 | Power, power factor, energy | ❌ Not tested | Calculated from voltage, so all read ~0 |
-| Accuracy against a reference meter | ❌ Not done | No reference reading taken |
+| Accuracy against a reference meter | ⚠️ Partly | Within the reference meter's own resolution; ±1.8 % by spec (see Calibration) |
 | Web page over Wi-Fi | ✅ Working | Live event stream at 5 s intervals on a 2.4 GHz network |
 
 **What this shows:** the module talks to the ESP, the clamp measures current, and the web page shows live readings.
@@ -43,10 +43,8 @@ Test load: an appliance on an AC line splitter, with the clamp on the L conducto
 | Frequency | 50 Hz | 50 Hz |
 | Energy | 0.003 Wh | 0.007 Wh |
 
-For scale: 0.49 A at 230 V would be about 110 W. This is **not verified**: `ct_model` could not be
-written to this production module, so the stored CT model is in use. Check this against
-[rbamp-esphome#1](https://github.com/rb-amp/rbamp-esphome/issues/1) (current reads 3× high when the
-CT model setting doesn't take effect).
+These 13 Nov readings were taken **before** the scale fix and are about 6× too high.
+See [Calibration](#calibration-20-nov) below.
 
 ## Debug history: I2C link not working (12–13 Nov)
 
@@ -97,10 +95,74 @@ Lessons:
 - Final setup: a dedicated 2.4 GHz IoT network. The web page (`http://rbamp-meter.local`) streams live
   readings every 5 s, with a pulsing "live" dot on the charts (`live-chart.js`).
 
+## Calibration (20 Nov)
+
+### The problem
+
+A lamp (fitting rated max. 40 W, E27, 220–240 V) read **0.44 A**. A plug-in reference meter read **~0.08 A**,
+and a ≤40 W lamp can draw at most ~0.17 A, so the reading was about 6× too high.
+
+### Cause
+
+This is the same issue as [rbamp-esphome#1](https://github.com/rb-amp/rbamp-esphome/issues/1).
+Every rbAmp SCT module is factory-calibrated with the SCT-013-030 (30 A/1 V) clamp. The component's
+rating-switch correction (v1.9.0+) only runs once the module stores the new model, and this production
+module refuses the `ct_model:` write (`CT model write requires the device's factory-provisioning mode`).
+So it kept reading on the 30 A scale while a 5 A/1 V clamp was fitted: 30 ÷ 5 = 6×.
+
+Register read-back on the module (temporary verification build):
+
+| Register | Value | Meaning |
+| --- | --- | --- |
+| 0x04 MODE | 0 | Production mode, which is why the CT-model write is refused |
+| 0x25 SENSOR_CLASS | 1 | SCT-013 |
+| 0x51 CT_MODEL ch0 | 3 | SCT-013-030, the calibration model |
+| 0xF4 I0_GAIN | 0.63004 | Factory-trimmed gain, k = 0.9923, inside the component's ±5 % sanity band |
+
+### Fix
+
+`rbamp-meter.yaml` multiplies current, power and energy by `ct_scale`. This is the exact factor the
+component's own rating switch computes (`rbamp_sct_rating.h`): preset(model) ÷ preset(-030).
+
+| Clamp | `ct_scale` |
+| --- | --- |
+| SCT-013-005 (5 A/1 V), **fitted** | 0.1058 / 0.6349 = **0.16664** |
+| SCT-013-050 (50 A/1 V) | 1.0582 / 0.6349 = 1.66672 |
+| SCT-013-030 (30 A/1 V) | 1 (no filter) |
+
+The factory trim k is kept, because the module's output is only rescaled. Voltage, power factor and
+frequency are unaffected.
+
+### Result
+
+27 readings over ~2.5 min on the same lamp:
+
+| | Value |
+| --- | --- |
+| Mean | **0.0706 A** |
+| Single-reading spread (1 SD) | ±0.68 % |
+| 95 % CI of the mean | ±0.26 % |
+| Reference plug-in meter | ~0.08 A (2 decimals, so ±1 digit = ±12 % at this level) |
+
+### Accuracy
+
+The manufacturer's BASIC accuracy table (rbamp.com, UI1 + SCT-013-005, resistive load, 50 Hz) gives:
+- module class **±1 %** from 35 mA;
+- sensor unit tolerance **≤0.8 %**;
+- so **±1.8 % worst case** at this load.
+
+Limits of this claim:
+- The figure is specified for resistive loads. If the lamp is LED, its current is non-sinusoidal and no
+  published margin applies.
+- No reference better than ±1.8 % was available, so the margin is taken from the spec. It was not
+  measured independently.
+- The 5 A clamp reads correctly only up to about 5 A (it clips at ~6 A), so kettles are out of range.
+  A 50 A clamp cannot resolve a lamp-sized load (its readable floor is 0.25 A).
+
 ## Still to do
 
 1. Connect L/N to the rbAmp through a fused (≤0.1 A) lead, in an enclosure. This is mains work, so a qualified person must do it.
 2. Verify voltage, power and energy against a plug-in reference meter on a resistive load (kettle or heater).
-3. Verify the current scale (rbamp-esphome#1). If it's off by a constant factor, add a `multiply:` filter.
+3. Confirm the current scale on a resistive 1–4 A load (e.g. a heater on low) against a reference better than ±2 %.
 4. Move the bus back to 50 kHz and confirm it stays stable.
 5. Add photos of the setup.

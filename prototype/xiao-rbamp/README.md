@@ -27,10 +27,11 @@ ESPHome 2026.10.2, ESP-IDF framework. The rbAmp component is pulled from
 - **`frequency: 10kHz`** instead of the recommended 50 kHz. This was lowered while
   debugging and was never moved back to 50 kHz after the wiring fix.
 - **`ct_model:` is commented out.** This production module refused the CT-model write
-  (the component says this needs factory mode). The module uses its stored CT model, so
-  the current scale is **not yet verified** against a reference. See
-  [rbamp-esphome#1](https://github.com/rb-amp/rbamp-esphome/issues/1) (current reads 3× high
-  when the CT model setting does not take effect).
+  (the component says this needs factory mode), so it stays on its factory SCT-013-030 scale.
+  **`ct_scale`** multiplies current, power and energy to correct this: `0.16664` for the
+  5 A/1 V clamp, `1.66672` for 50 A/1 V. See
+  [rbamp-esphome#1](https://github.com/rb-amp/rbamp-esphome/issues/1) and the Calibration
+  section of the test log.
 - **Self-heal `interval:`** reboots the ESP if the rbAmp did not answer at boot, because
   the component only probes once in `setup()`.
 - **`api: reboot_timeout: 0s`**, because there is no Home Assistant. Without it, the ESP reboots every 15 min.

@@ -63,12 +63,30 @@ interval:
                 format: "rbAmp not responding at boot - rebooting to retry"
             - lambda: 'App.safe_reboot();'
 
+# CT scale fix (rb-amp/rbamp-esphome#1): every SCT module is factory-calibrated for the
+# SCT-013-030 (30 A) clamp, and this production module refuses the ct_model write, so it
+# keeps reading on the 30 A scale. Our clamp is SCT-013-005 (5 A/1 V). Apply the same
+# correction the component's rating switch would: preset(-005)/preset(-030) = 0.1058/0.6349.
+# (For an SCT-013-050 50 A/1 V clamp use 1.0582/0.6349 = 1.66672.)
+# Only current, power and energy are affected; voltage, PF and frequency are not.
+substitutions:
+  ct_scale: "0.16664"
+
 sensor:
   - platform: rbamp
     rbamp_id: meter1
     voltage:      { name: "Voltage" }
-    current:      { name: "Current" }
-    power:        { name: "Power" }
+    current:
+      name: "Current"
+      filters:
+        - multiply: ${ct_scale}
+    power:
+      name: "Power"
+      filters:
+        - multiply: ${ct_scale}
     power_factor: { name: "Power Factor" }
     frequency:    { name: "Frequency" }
-    energy:       { name: "Energy" }
+    energy:
+      name: "Energy"
+      filters:
+        - multiply: ${ct_scale}

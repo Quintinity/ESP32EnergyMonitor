@@ -16,7 +16,7 @@ Still to be added to this repository:
 
 Minjae's bench tests (12–13 Nov) confirmed the I2C link, current readings and the live
 web page. Voltage, power and energy were **not** tested, because L/N was not connected,
-and the current scale is not yet verified. See the test log for details.
+and the current scale needed a ×0.16664 correction (fixed 20 Nov, ±1.8 % by spec). See the test log for details.
 
 The firmware under `esphome-esp32emon/` is the upstream analog design and does **not**
 match the tested device (see "How this differs from the original design" below).
@@ -57,7 +57,8 @@ instead uses the rbAmp ESPHome component
 ([rb-amp/rbamp-esphome](https://github.com/rb-amp/rbamp-esphome)) with
 `board: seeed_xiao_esp32c3`, `sda: GPIO6`, `scl: GPIO7` and `address: 0x50`. The tested
 config ran the bus at `frequency: 10kHz` (50 kHz is the rbAmp recommendation) and had
-`ct_model` commented out, because this production module refused the CT-model write.
+`ct_model` commented out, because this production module refused the CT-model write. Current, power and
+energy are scaled in YAML instead (`ct_scale`, see the test log's Calibration section).
 
 Known issue to check against when validating readings:
 [rbamp-esphome#1](https://github.com/rb-amp/rbamp-esphome/issues/1) (UI1 Basic
