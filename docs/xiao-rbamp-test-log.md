@@ -159,6 +159,33 @@ Limits of this claim:
 - The 5 A clamp reads correctly only up to about 5 A (it clips at ~6 A), so kettles are out of range.
   A 50 A clamp cannot resolve a lamp-sized load (its readable floor is 0.25 A).
 
+## Hotspot dashboard (2 Dec)
+
+The firmware now runs its own hotspot instead of joining the office network.
+
+| Check | Result |
+| --- | --- |
+| Hotspot visible from a laptop | `Energy-Monitor`, WPA2, signal 100, channel 1 |
+| rbAmp at boot | FW 0x04, setup OK ([boot log](evidence/2026-12-02-hotspot-boot.log)) |
+| Dashboard on a phone, first build | Loaded half-way and stalled: the UI JS comes from `oi.esphome.io`, which a hotspot without internet cannot reach |
+| Dashboard on a phone, with `web_server: local: true` | ✅ Works |
+| Battery-pack power | ✅ Works (user report) |
+| Lamp live wire | ✅ Reads |
+
+### Open observations (not yet investigated on the bench)
+
+- **No load, ~0.244 A wandering** (user report). The most likely cause is the clamp's plug being out of
+  the jack, which leaves the input floating. With the clamp plugged in and nothing through it, the
+  meter read 0.000 A on 20 Nov. The second suspect is the Wi-Fi radio, now at full power (the 8.5 dB
+  limit was removed for hotspot range). Not yet confirmed.
+- **A wire said to carry ~3 A read wrongly or not at all** (user report). The causes to rule out are:
+  - a DC wire (the SCT-013 is AC-only);
+  - a whole cord with L and N together, which cancel out;
+  - jaws not fully closed;
+  - the load not actually drawing 3 A at that moment.
+
+  The cause was not identified.
+
 ## Still to do
 
 1. Connect L/N to the rbAmp through a fused (≤0.1 A) lead, in an enclosure. This is mains work, so a qualified person must do it.
@@ -166,3 +193,4 @@ Limits of this claim:
 3. Confirm the current scale on a resistive 1–4 A load (e.g. a heater on low) against a reference better than ±2 %.
 4. Move the bus back to 50 kHz and confirm it stays stable.
 5. Add photos of the setup.
+6. Resolve the two open observations above (no-load noise, 3 A wire).

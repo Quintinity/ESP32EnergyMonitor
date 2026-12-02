@@ -1,16 +1,35 @@
 # XIAO ESP32-C3 + rbAmp UI1 firmware (as tested)
 
-ESPHome firmware used for the Quintinity prototype bench tests on 12–13 Nov 2026.
+ESPHome firmware for the Quintinity prototype (bench tests 12 Nov – 2 Dec 2026).
 See [docs/xiao-rbamp-prototype.md](../../docs/xiao-rbamp-prototype.md) for the hardware
 and wiring, and [docs/xiao-rbamp-test-log.md](../../docs/xiao-rbamp-test-log.md) for the
 test results.
 
 | File | Purpose |
 | --- | --- |
-| `rbamp-meter.yaml` | The meter firmware: rbAmp component, web page on port 80, 5 s updates. |
+| `rbamp-meter.yaml` | **Current firmware.** Runs its own WPA2 hotspot `Energy-Monitor`, with the dashboard at `http://energymonitor.local` / `http://192.168.4.1`. Includes the 5 A clamp scale fix. |
+| `rbamp-meter-office-wifi.yaml` | Same meter, but joins an existing Wi-Fi network instead (the setup used until 2 Dec). |
 | `live-chart.js` | Adds a pulsing "live" dot to the web page charts (loaded via `js_include`). |
-| `EXAMPLE_secrets.yaml` | Template for `secrets.yaml` (Wi-Fi, API key, OTA password). |
+| `EXAMPLE_secrets.yaml` | Template for `secrets.yaml` (hotspot password, Wi-Fi, API key, OTA password). |
 | `diag/` | Diagnostic firmware written while debugging the I2C link (see below). |
+| `extras/` | Early configs: `rbamp-devkit.yaml` (ESP32 DevKit, GPIO21/22; predates the scale fix) and `pin-finder.yaml` (finds which XIAO pins the I2C wires are on). |
+
+## Using the hotspot dashboard
+
+1. Power the board from any 5 V USB source (laptop or battery pack).
+2. Join the Wi-Fi network **Energy-Monitor** with the `hotspot_password`. Phones will warn "no internet": stay connected.
+3. Open **http://energymonitor.local**. On Android, if `.local` names don't resolve, use **http://192.168.4.1**.
+
+Notes:
+- `web_server: local: true` builds the dashboard UI into the firmware. Without it the page loads its
+  JS from `oi.esphome.io` and stalls half-way on a hotspot that has no internet.
+- `captive_portal` is removed: on an always-on hotspot it would let anyone who joins change the
+  Wi-Fi settings, and it would hide the dashboard behind a setup page.
+- About 3–4 viewers can be connected at once.
+- Keep the clamp plugged into the rbAmp. An empty jack leaves the input floating and shows a
+  wandering, non-zero current.
+- The SCT-013 clamp measures **AC only**, and must go around **one** conductor (L). DC wires, and
+  whole cords where L and N cancel out, read about 0 A.
 
 ## Build and flash
 
