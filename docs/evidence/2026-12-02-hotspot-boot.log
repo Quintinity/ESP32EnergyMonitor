@@ -1,0 +1,8 @@
+e:201]: Unsuccessful boot attempts: 1
+[D][preferences:254]: Writing 1 items: 0 cached, 1 written, 0 failed
+[I][app:073]: Running through setup()
+[I][i2c:205]: Performing bus recovery
+[C][component:164]: Setup i2c took 125ms
+[C][rbamp:2352]: Setting up rbAmp at 0x50 ...
+[C][rbamp:2368]:   Firmware version: 0x04
+[C][rbamp:1307]:   Restored Wh from NVS: total[0.022

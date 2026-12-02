@@ -1,0 +1,3 @@
+# Variant: joins an existing 2.4 GHz network (wifi_ssid / wifi_password in secrets.yaml)
+# instead of running its own hotspot. Same rbAmp setup and ct_scale fix as rbamp-meter.yaml.
+# Note: the dashboard UI loads from oi.esphome.io here, so viewers need internet access.

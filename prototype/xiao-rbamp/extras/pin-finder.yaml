@@ -1,0 +1,47 @@
+# Diagnostic: which XIAO pins are the rbAmp's SDA/SCL wires really on?
+# Each pin has a weak pull-DOWN. A pin wired to the rbAmp is pulled UP by its 4.7k resistors -> reads ON.
+esphome:
+  name: pin-finder
+esp32:
+  board: seeed_xiao_esp32c3
+  framework:
+    type: esp-idf
+logger:
+binary_sensor:
+  - platform: gpio
+    name: "D0 (GPIO2)"
+    pin: { number: GPIO2, mode: { input: true, pulldown: true }, ignore_strapping_warning: true }
+  - platform: gpio
+    name: "D1 (GPIO3)"
+    pin: { number: GPIO3, mode: { input: true, pulldown: true }, ignore_strapping_warning: true }
+  - platform: gpio
+    name: "D2 (GPIO4)"
+    pin: { number: GPIO4, mode: { input: true, pulldown: true }, ignore_strapping_warning: true }
+  - platform: gpio
+    name: "D3 (GPIO5)"
+    pin: { number: GPIO5, mode: { input: true, pulldown: true }, ignore_strapping_warning: true }
+  - platform: gpio
+    name: "D4 (GPIO6)"
+    pin: { number: GPIO6, mode: { input: true, pulldown: true }, ignore_strapping_warning: true }
+  - platform: gpio
+    name: "D5 (GPIO7)"
+    pin: { number: GPIO7, mode: { input: true, pulldown: true }, ignore_strapping_warning: true }
+  - platform: gpio
+    name: "D6 (GPIO21)"
+    pin: { number: GPIO21, mode: { input: true, pulldown: true }, ignore_strapping_warning: true }
+  - platform: gpio
+    name: "D7 (GPIO20)"
+    pin: { number: GPIO20, mode: { input: true, pulldown: true }, ignore_strapping_warning: true }
+  - platform: gpio
+    name: "D8 (GPIO8)"
+    pin: { number: GPIO8, mode: { input: true, pulldown: true }, ignore_strapping_warning: true }
+  - platform: gpio
+    name: "D9 (GPIO9)"
+    pin: { number: GPIO9, mode: { input: true, pulldown: true }, ignore_strapping_warning: true }
+  - platform: gpio
+    name: "D10 (GPIO10)"
+    pin: { number: GPIO10, mode: { input: true, pulldown: true }, ignore_strapping_warning: true }
+interval:
+  - interval: 3s
+    then:
+      - logger.log: "---- pins reading ON are wired to the rbAmp ----"
